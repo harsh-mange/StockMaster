@@ -11,7 +11,7 @@ neonConfig.webSocketConstructor = ws;
 const getDatabaseUrl = () => {
   // Try to construct from Replit individual components first
   const { PGHOST, PGPORT, PGUSER, PGPASSWORD, PGDATABASE } = process.env;
-  if (PGHOST && PGPORT && PGUSER && PGDATABASE) {
+  if (PGHOST && PGHOST.trim() && PGPORT && PGPORT.trim() && PGUSER && PGUSER.trim() && PGDATABASE && PGDATABASE.trim()) {
     const password = PGPASSWORD ? `:${PGPASSWORD}` : '';
     const url = `postgresql://${PGUSER}${password}@${PGHOST}:${PGPORT}/${PGDATABASE}`;
     return url;
@@ -22,8 +22,8 @@ const getDatabaseUrl = () => {
     return process.env.DATABASE_URL;
   }
   
-  // Default to local PostgreSQL for development
-  return 'postgresql://localhost:5432/postgres';
+  // Default to local PostgreSQL for development (localhost)
+  return 'postgresql://localhost/postgres';
 };
 
 const connectionString = getDatabaseUrl();

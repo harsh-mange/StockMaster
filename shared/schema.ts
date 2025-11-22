@@ -42,13 +42,17 @@ export const users = pgTable("users", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
-export const insertUserSchema = createInsertSchema(users).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-  otp: true,
-  otpExpiresAt: true,
-});
+export const insertUserSchema = createInsertSchema(users)
+  .omit({
+    id: true,
+    createdAt: true,
+    updatedAt: true,
+    otp: true,
+    otpExpiresAt: true,
+  })
+  .extend({
+    email: z.string().email().or(z.string().regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)),
+  });
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;

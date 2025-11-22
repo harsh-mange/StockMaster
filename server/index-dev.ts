@@ -8,7 +8,7 @@ import { createServer as createViteServer, createLogger } from "vite";
 
 import viteConfig from "../vite.config";
 import runApp from "./app";
-import { startPostgres, stopPostgres } from "./postgres-manager";
+import { ensurePostgres, stopPostgres } from "./postgres-manager";
 
 export async function setupVite(app: Express, server: Server) {
   const viteLogger = createLogger();
@@ -60,5 +60,16 @@ export async function setupVite(app: Express, server: Server) {
 }
 
 (async () => {
+  // Start PostgreSQL if not using cloud database
+  try {
+    await ensurePostgres();
+  } catch (error) {
+    console.warn("PostgreSQL startup warning:", error);
+  }
+
   await runApp(setupVite);
+
+  // Graceful shutdown
+  process.on("SIGTERM", () => stopPostgres());
+  process.on("SIGINT", () => stopPostgres());
 })();

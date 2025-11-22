@@ -1,47 +1,114 @@
-import { spawn, execSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync } from "node:fs";
+import { Client } from "pg";
 
 const PGDATA = "/tmp/pgdata";
+const PGRUN = "/run/postgresql";
 let postgresProcess: any = null;
 
-export async function startPostgres() {
-  if (!existsSync(PGDATA)) {
-    throw new Error("PostgreSQL data directory not initialized");
+export async function ensurePostgres() {
+  // Check if using cloud database (not localhost)
+  if (process.env.PGHOST && process.env.PGHOST.trim() && !process.env.PGHOST.includes("localhost")) {
+    console.log("Using cloud database, skipping PostgreSQL startup");
+    return;
   }
 
-  // Start PostgreSQL without fork mode  
-  console.log("Starting PostgreSQL...");
-  postgresProcess = spawn("postgres", ["-D", PGDATA, "-F"], {
-    stdio: "pipe",
-    detached: false,
+  // Ensure directories exist
+  mkdirSync(PGDATA, { recursive: true });
+  mkdirSync(PGRUN, { recursive: true });
+
+  // Check if PostgreSQL is already running
+  const isRunning = await checkPostgres();
+  if (isRunning) {
+    console.log("✓ PostgreSQL already running");
+    return;
+  }
+
+  // Build clean environment (no PG variables at all)
+  const cleanEnv: Record<string, string> = {};
+  const safeKeys = ["PATH", "HOME", "USER", "LANG", "TERM", "LC_ALL", "LC_CTYPE"];
+  safeKeys.forEach(key => {
+    if (process.env[key]) {
+      cleanEnv[key] = process.env[key] as string;
+    }
   });
 
-  postgresProcess.on("error", (err: any) => {
-    console.error("PostgreSQL error:", err.message);
-  });
-
-  // Wait for PostgreSQL to be ready
-  let ready = false;
-  for (let i = 0; i < 30; i++) {
+  // Initialize PostgreSQL if needed
+  if (!existsSync(`${PGDATA}/PG_VERSION`)) {
+    console.log("Initializing PostgreSQL...");
     try {
-      execSync(`timeout 1 pg_isready -h /tmp 2>/dev/null || timeout 1 psql -h localhost -d postgres -c "SELECT 1" 2>/dev/null`, {
+      const result = spawnSync("initdb", ["-D", PGDATA, "--no-locale", "--encoding=UTF8"], {
+        env: cleanEnv,
         stdio: "pipe",
+        timeout: 30000,
       });
-      ready = true;
-      console.log("✓ PostgreSQL is ready");
-      break;
-    } catch {
-      await new Promise(r => setTimeout(r, 200));
+      
+      if (result.status !== 0) {
+        throw new Error(`initdb failed: ${result.stderr?.toString().split('\n')[0] || 'Unknown error'}`);
+      }
+      console.log("✓ PostgreSQL initialized");
+    } catch (error: any) {
+      console.warn("initdb warning:", error.message);
+      // Continue anyway, postgres might still work
     }
   }
 
-  if (!ready) {
-    throw new Error("PostgreSQL failed to start");
+  // Start PostgreSQL
+  console.log("Starting PostgreSQL...");
+  try {
+    postgresProcess = spawn("postgres", ["-D", PGDATA, "-k", PGRUN], {
+      stdio: "pipe",
+      env: cleanEnv,
+      detached: false,
+    });
+
+    postgresProcess.on("error", (err: any) => {
+      console.error("PostgreSQL process error:", err.message);
+    });
+
+    // Wait for PostgreSQL to be ready
+    for (let i = 0; i < 20; i++) {
+      const connected = await checkPostgres();
+      if (connected) {
+        console.log("✓ PostgreSQL started and ready");
+        return;
+      }
+      await new Promise(r => setTimeout(r, 300));
+    }
+
+    console.warn("PostgreSQL may not be responding, continuing anyway...");
+  } catch (error) {
+    console.warn("PostgreSQL startup warning:", error);
   }
+}
+
+async function checkPostgres(): Promise<boolean> {
+  return new Promise((resolve) => {
+    const client = new Client({
+      host: process.env.PGHOST || "localhost",
+      port: parseInt(process.env.PGPORT || "5432", 10),
+      database: "postgres",
+      user: "postgres",
+      password: process.env.PGPASSWORD || "",
+      statement_timeout: 1000,
+      connectionTimeoutMillis: 1000,
+    });
+
+    client.connect()
+      .then(() => {
+        client.end().catch(() => {});
+        resolve(true);
+      })
+      .catch(() => {
+        resolve(false);
+      });
+  });
 }
 
 export function stopPostgres() {
   if (postgresProcess) {
-    postgresProcess.kill();
+    try {
+      postgresProcess.kill("SIGTERM");
+    } catch {}
   }
 }

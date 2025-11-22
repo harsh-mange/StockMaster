@@ -105,7 +105,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const body = z
         .object({
-          email: z.string().email(),
+          email: z.string().email().or(z.string().regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)),
           password: z.string(),
         })
         .parse(req.body);
@@ -169,7 +169,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/auth/request-otp", async (req, res) => {
     try {
-      const body = z.object({ email: z.string().email() }).parse(req.body);
+      const body = z.object({ 
+        email: z.string().email().or(z.string().regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/))
+      }).parse(req.body);
 
       const [user] = await db
         .select()
