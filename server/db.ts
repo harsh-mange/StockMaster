@@ -7,17 +7,19 @@ import * as schema from "@shared/schema";
 
 neonConfig.webSocketConstructor = ws;
 
-// Build DATABASE_URL from components or use default local PostgreSQL
+// Build DATABASE_URL from Replit environment or fallback to localhost
 const getDatabaseUrl = () => {
-  if (process.env.DATABASE_URL && process.env.DATABASE_URL.length > 0) {
-    return process.env.DATABASE_URL;
-  }
-  
-  // Try to construct from individual components
+  // Try to construct from Replit individual components first
   const { PGHOST, PGPORT, PGUSER, PGPASSWORD, PGDATABASE } = process.env;
   if (PGHOST && PGPORT && PGUSER && PGDATABASE) {
     const password = PGPASSWORD ? `:${PGPASSWORD}` : '';
-    return `postgresql://${PGUSER}${password}@${PGHOST}:${PGPORT}/${PGDATABASE}`;
+    const url = `postgresql://${PGUSER}${password}@${PGHOST}:${PGPORT}/${PGDATABASE}`;
+    return url;
+  }
+  
+  // Try DATABASE_URL if it's actually set and non-empty
+  if (process.env.DATABASE_URL && process.env.DATABASE_URL.trim().length > 0) {
+    return process.env.DATABASE_URL;
   }
   
   // Default to local PostgreSQL for development

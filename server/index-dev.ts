@@ -8,6 +8,7 @@ import { createServer as createViteServer, createLogger } from "vite";
 
 import viteConfig from "../vite.config";
 import runApp from "./app";
+import { startPostgres, stopPostgres } from "./postgres-manager";
 
 export async function setupVite(app: Express, server: Server) {
   const viteLogger = createLogger();

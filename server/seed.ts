@@ -25,7 +25,7 @@ async function seed() {
   const [adminUser] = await db
     .insert(users)
     .values({
-      email: "admin@local",
+      email: "admin@warehouse.local",
       password: hashedPassword,
       fullName: "Admin User",
       role: "ADMIN",
