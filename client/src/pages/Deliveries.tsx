@@ -128,6 +128,44 @@ export default function Deliveries() {
                   {delivery.createdAt}
                 </TableCell>
                 <TableCell className="text-right">
+                  {delivery.status === "DRAFT" && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="rounded-lg"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const updated = deliveries.map(d => d.id === delivery.id ? { ...d, status: "WAITING" as DocumentStatus } : d);
+                        setDeliveries(updated);
+                        toast({
+                          title: "Status Updated",
+                          description: `Delivery ${delivery.reference} is now WAITING`,
+                        });
+                      }}
+                      data-testid={`button-waiting-${delivery.id}`}
+                    >
+                      Confirm
+                    </Button>
+                  )}
+                  {delivery.status === "WAITING" && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="rounded-lg"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const updated = deliveries.map(d => d.id === delivery.id ? { ...d, status: "READY" as DocumentStatus } : d);
+                        setDeliveries(updated);
+                        toast({
+                          title: "Status Updated",
+                          description: `Delivery ${delivery.reference} is now READY`,
+                        });
+                      }}
+                      data-testid={`button-ready-${delivery.id}`}
+                    >
+                      Mark Ready
+                    </Button>
+                  )}
                   {delivery.status === "READY" && (
                     <Button
                       size="sm"
@@ -135,11 +173,16 @@ export default function Deliveries() {
                       className="rounded-lg"
                       onClick={(e) => {
                         e.stopPropagation();
-                        console.log("Process delivery:", delivery.reference);
+                        const updated = deliveries.map(d => d.id === delivery.id ? { ...d, status: "DONE" as DocumentStatus } : d);
+                        setDeliveries(updated);
+                        toast({
+                          title: "Status Updated",
+                          description: `Delivery ${delivery.reference} is now DONE`,
+                        });
                       }}
-                      data-testid={`button-process-${delivery.id}`}
+                      data-testid={`button-complete-${delivery.id}`}
                     >
-                      Process
+                      Complete
                     </Button>
                   )}
                 </TableCell>

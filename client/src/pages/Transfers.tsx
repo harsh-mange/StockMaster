@@ -41,6 +41,7 @@ export default function Transfers() {
     fromLocation: "",
     toLocation: "",
     items: "",
+    itemDetails: [{ productSku: "", quantity: "" }],
   });
 
   const [transfers, setTransfers] = useState([
@@ -51,6 +52,7 @@ export default function Transfers() {
       toLocation: "Prod-B1",
       status: "DONE" as DocumentStatus,
       itemCount: 1,
+      items: [{ productSku: "STEEL-001", productName: "Steel Plate 10mm", quantity: 10 }],
       createdAt: "2025-11-22 11:20",
     },
     {
@@ -60,6 +62,10 @@ export default function Transfers() {
       toLocation: "Main-C2",
       status: "WAITING" as DocumentStatus,
       itemCount: 2,
+      items: [
+        { productSku: "FRAME-002", productName: "Door Frame Assembly", quantity: 5 },
+        { productSku: "PAINT-003", productName: "Industrial Paint White", quantity: 3 },
+      ],
       createdAt: "2025-11-22 16:00",
     },
   ]);
@@ -107,7 +113,7 @@ export default function Transfers() {
             <TableRow className="hover:bg-transparent">
               <TableHead className="font-medium">Reference</TableHead>
               <TableHead className="font-medium">From → To</TableHead>
-              <TableHead className="font-medium">Items</TableHead>
+              <TableHead className="font-medium">Items Details</TableHead>
               <TableHead className="font-medium">Status</TableHead>
               <TableHead className="font-medium">Created</TableHead>
               <TableHead className="font-medium text-right">Actions</TableHead>
@@ -129,7 +135,19 @@ export default function Transfers() {
                     <span className="text-sm">{transfer.toLocation}</span>
                   </div>
                 </TableCell>
-                <TableCell className="font-mono">{transfer.itemCount}</TableCell>
+                <TableCell>
+                  <div className="text-xs space-y-1">
+                    {transfer.items && transfer.items.length > 0 ? (
+                      transfer.items.map((item, idx) => (
+                        <div key={idx} className="text-muted-foreground">
+                          {item.productSku}: {item.quantity} units
+                        </div>
+                      ))
+                    ) : (
+                      <span className="text-muted-foreground">{transfer.itemCount} items</span>
+                    )}
+                  </div>
+                </TableCell>
                 <TableCell>
                   <StatusBadge status={transfer.status} />
                 </TableCell>
@@ -137,6 +155,25 @@ export default function Transfers() {
                   {transfer.createdAt}
                 </TableCell>
                 <TableCell className="text-right">
+                  {transfer.status === "DRAFT" && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="rounded-lg"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const updated = transfers.map(t => t.id === transfer.id ? { ...t, status: "WAITING" as DocumentStatus } : t);
+                        setTransfers(updated);
+                        toast({
+                          title: "Status Updated",
+                          description: `Transfer ${transfer.reference} is now WAITING`,
+                        });
+                      }}
+                      data-testid={`button-waiting-${transfer.id}`}
+                    >
+                      Confirm
+                    </Button>
+                  )}
                   {transfer.status === "WAITING" && (
                     <Button
                       size="sm"
@@ -144,7 +181,12 @@ export default function Transfers() {
                       className="rounded-lg"
                       onClick={(e) => {
                         e.stopPropagation();
-                        console.log("Complete transfer:", transfer.reference);
+                        const updated = transfers.map(t => t.id === transfer.id ? { ...t, status: "DONE" as DocumentStatus } : t);
+                        setTransfers(updated);
+                        toast({
+                          title: "Status Updated",
+                          description: `Transfer ${transfer.reference} is now DONE`,
+                        });
                       }}
                       data-testid={`button-complete-${transfer.id}`}
                     >
@@ -195,15 +237,51 @@ export default function Transfers() {
               </Select>
             </div>
             <div>
-              <Label htmlFor="items">Number of Items</Label>
-              <Input
-                id="items"
-                type="number"
-                placeholder="e.g., 1"
-                value={formData.items}
-                onChange={(e) => setFormData({ ...formData, items: e.target.value })}
-                data-testid="input-transfer-items"
-              />
+              <Label htmlFor="items">Items to Transfer</Label>
+              <div className="space-y-2 max-h-40 overflow-y-auto">
+                {formData.itemDetails.map((item, idx) => (
+                  <div key={idx} className="flex gap-2">
+                    <Input
+                      placeholder="Product SKU"
+                      value={item.productSku}
+                      onChange={(e) => {
+                        const updated = [...formData.itemDetails];
+                        updated[idx].productSku = e.target.value;
+                        setFormData({ ...formData, itemDetails: updated });
+                      }}
+                      className="text-sm"
+                      data-testid={`input-transfer-sku-${idx}`}
+                    />
+                    <Input
+                      placeholder="Qty"
+                      type="number"
+                      value={item.quantity}
+                      onChange={(e) => {
+                        const updated = [...formData.itemDetails];
+                        updated[idx].quantity = e.target.value;
+                        setFormData({ ...formData, itemDetails: updated });
+                      }}
+                      className="text-sm w-16"
+                      data-testid={`input-transfer-qty-${idx}`}
+                    />
+                  </div>
+                ))}
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="mt-2 w-full"
+                onClick={() => {
+                  setFormData({
+                    ...formData,
+                    itemDetails: [...formData.itemDetails, { productSku: "", quantity: "" }],
+                  });
+                }}
+                data-testid="button-add-item"
+              >
+                + Add Item
+              </Button>
             </div>
           </div>
           <DialogFooter>
@@ -212,7 +290,7 @@ export default function Transfers() {
             </Button>
             <Button
               onClick={() => {
-                if (!formData.fromLocation || !formData.toLocation || !formData.items) {
+                if (!formData.fromLocation || !formData.toLocation || formData.itemDetails.length === 0 || formData.itemDetails.some(i => !i.productSku || !i.quantity)) {
                   toast({
                     title: "Error",
                     description: "Please fill all fields",
@@ -226,7 +304,12 @@ export default function Transfers() {
                   fromLocation: formData.fromLocation,
                   toLocation: formData.toLocation,
                   status: "DRAFT" as DocumentStatus,
-                  itemCount: parseInt(formData.items) || 0,
+                  itemCount: formData.itemDetails.length,
+                  items: formData.itemDetails.map(item => ({
+                    productSku: item.productSku,
+                    productName: item.productSku,
+                    quantity: parseInt(item.quantity) || 0,
+                  })),
                   createdAt: new Date().toLocaleString(),
                 };
                 setTransfers([...transfers, newTransfer]);
@@ -234,7 +317,7 @@ export default function Transfers() {
                   title: "Transfer Created",
                   description: `Transfer from ${formData.fromLocation} to ${formData.toLocation} has been created`,
                 });
-                setFormData({ fromLocation: "", toLocation: "", items: "" });
+                setFormData({ fromLocation: "", toLocation: "", items: "", itemDetails: [{ productSku: "", quantity: "" }] });
                 setShowAddDialog(false);
               }}
               data-testid="button-transfer-submit"

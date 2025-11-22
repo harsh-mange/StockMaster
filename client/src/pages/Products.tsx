@@ -85,17 +85,26 @@ export default function Products() {
 
   const filters = [
     {
-      label: "All Categories",
+      label: "Category",
       value: "category",
       options: [
-        { label: "All Categories", value: "all" },
-        { label: "Raw Materials", value: "raw" },
-        { label: "Components", value: "components" },
-        { label: "Finished Goods", value: "finished" },
+        { label: "All Categories", value: "" },
+        { label: "Raw Materials", value: "Raw Materials" },
+        { label: "Components", value: "Components" },
+        { label: "Finished Goods", value: "Finished Goods" },
       ],
       onChange: setCategoryFilter,
     },
   ];
+
+  // Filter products based on search and category
+  const filteredProducts = products.filter((product) => {
+    const matchesSearch = 
+      product.sku.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      product.name.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesCategory = !categoryFilter || product.category === categoryFilter;
+    return matchesSearch && matchesCategory;
+  });
 
   return (
     <div className="space-y-6">
@@ -129,12 +138,14 @@ export default function Products() {
               <TableHead className="font-medium">Category</TableHead>
               <TableHead className="font-medium">UoM</TableHead>
               <TableHead className="font-medium text-right">Total Stock</TableHead>
+              <TableHead className="font-medium text-right">Available</TableHead>
               <TableHead className="font-medium">Status</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {products.map((product) => {
+            {filteredProducts.map((product) => {
               const isLowStock = product.totalStock <= product.reorderPoint;
+              const availableQty = Math.max(0, product.totalStock - 10); // Assume 10 reserved
               return (
                 <TableRow
                   key={product.id}
@@ -152,6 +163,9 @@ export default function Products() {
                   <TableCell className="text-muted-foreground">{product.uom}</TableCell>
                   <TableCell className="text-right font-mono font-semibold">
                     {product.totalStock}
+                  </TableCell>
+                  <TableCell className="text-right font-mono font-semibold text-chart-2">
+                    {availableQty}
                   </TableCell>
                   <TableCell>
                     {isLowStock ? (

@@ -143,11 +143,54 @@ export default function Receipts() {
                       className="rounded-lg"
                       onClick={(e) => {
                         e.stopPropagation();
-                        console.log("Validate receipt:", receipt.reference);
+                        const updated = receipts.map(r => r.id === receipt.id ? { ...r, status: "WAITING" as DocumentStatus } : r);
+                        setReceipts(updated);
+                        toast({
+                          title: "Status Updated",
+                          description: `Receipt ${receipt.reference} is now WAITING`,
+                        });
                       }}
                       data-testid={`button-validate-${receipt.id}`}
                     >
                       Validate
+                    </Button>
+                  )}
+                  {receipt.status === "WAITING" && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="rounded-lg"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const updated = receipts.map(r => r.id === receipt.id ? { ...r, status: "READY" as DocumentStatus } : r);
+                        setReceipts(updated);
+                        toast({
+                          title: "Status Updated",
+                          description: `Receipt ${receipt.reference} is now READY`,
+                        });
+                      }}
+                      data-testid={`button-ready-${receipt.id}`}
+                    >
+                      Mark Ready
+                    </Button>
+                  )}
+                  {receipt.status === "READY" && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="rounded-lg"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const updated = receipts.map(r => r.id === receipt.id ? { ...r, status: "DONE" as DocumentStatus } : r);
+                        setReceipts(updated);
+                        toast({
+                          title: "Status Updated",
+                          description: `Receipt ${receipt.reference} is now DONE`,
+                        });
+                      }}
+                      data-testid={`button-complete-${receipt.id}`}
+                    >
+                      Complete
                     </Button>
                   )}
                 </TableCell>

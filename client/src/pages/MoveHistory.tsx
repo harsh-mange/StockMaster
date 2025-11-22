@@ -13,9 +13,9 @@ import {
 
 export default function MoveHistory() {
   const [productFilter, setProductFilter] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
 
-  // todo: remove mock functionality
-  const movements = [
+  const [movements, setMovements] = useState([
     {
       id: "1",
       product: "STEEL-001",
@@ -60,7 +60,16 @@ export default function MoveHistory() {
       createdAt: "2025-11-22 13:50",
       type: "adjustment",
     },
-  ];
+  ]);
+
+  // Filter movements
+  const filteredMovements = movements.filter(m => {
+    const matchesSearch = m.product.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                         m.productName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                         m.reason.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesProduct = !productFilter || productFilter === "all" || m.product === productFilter;
+    return matchesSearch && matchesProduct;
+  });
 
   const filters = [
     {
@@ -85,7 +94,7 @@ export default function MoveHistory() {
 
       <FilterBar
         searchPlaceholder="Search movements..."
-        onSearchChange={(value) => console.log("Search:", value)}
+        onSearchChange={setSearchQuery}
         filters={filters}
       />
 
@@ -102,7 +111,7 @@ export default function MoveHistory() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {movements.map((movement) => (
+            {filteredMovements.map((movement) => (
               <TableRow
                 key={movement.id}
                 className="hover-elevate"
