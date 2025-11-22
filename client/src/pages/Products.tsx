@@ -88,7 +88,7 @@ export default function Products() {
       label: "Category",
       value: "category",
       options: [
-        { label: "All Categories", value: "" },
+        { label: "All Categories", value: "all" },
         { label: "Raw Materials", value: "Raw Materials" },
         { label: "Components", value: "Components" },
         { label: "Finished Goods", value: "Finished Goods" },
@@ -102,7 +102,7 @@ export default function Products() {
     const matchesSearch = 
       product.sku.toLowerCase().includes(searchQuery.toLowerCase()) ||
       product.name.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesCategory = !categoryFilter || product.category === categoryFilter;
+    const matchesCategory = !categoryFilter || categoryFilter === "all" || product.category === categoryFilter;
     return matchesSearch && matchesCategory;
   });
 
