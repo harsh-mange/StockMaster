@@ -1,5 +1,7 @@
 import { FilterBar } from "@/components/FilterBar";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Plus, ArrowRight } from "lucide-react";
 import { useState } from "react";
@@ -12,12 +14,25 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
 
 type DocumentStatus = "DRAFT" | "WAITING" | "READY" | "DONE" | "CANCELED";
 
 export default function Transfers() {
   const { toast } = useToast();
   const [statusFilter, setStatusFilter] = useState("");
+  const [showAddDialog, setShowAddDialog] = useState(false);
+  const [formData, setFormData] = useState({
+    fromLocation: "",
+    toLocation: "",
+    items: "",
+  });
 
   // todo: remove mock functionality
   const transfers = [
@@ -65,10 +80,7 @@ export default function Transfers() {
         <Button 
           className="rounded-xl" 
           data-testid="button-create-transfer"
-          onClick={() => toast({
-            title: "Create Transfer",
-            description: "Transfer creation form would open here",
-          })}
+          onClick={() => setShowAddDialog(true)}
         >
           <Plus className="w-4 h-4 mr-2" />
           Create Transfer
@@ -137,6 +149,65 @@ export default function Transfers() {
           </TableBody>
         </Table>
       </div>
+
+      <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Create New Transfer</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="from">From Location</Label>
+              <Input
+                id="from"
+                placeholder="e.g., Main-A1"
+                value={formData.fromLocation}
+                onChange={(e) => setFormData({ ...formData, fromLocation: e.target.value })}
+                data-testid="input-transfer-from"
+              />
+            </div>
+            <div>
+              <Label htmlFor="to">To Location</Label>
+              <Input
+                id="to"
+                placeholder="e.g., Prod-B1"
+                value={formData.toLocation}
+                onChange={(e) => setFormData({ ...formData, toLocation: e.target.value })}
+                data-testid="input-transfer-to"
+              />
+            </div>
+            <div>
+              <Label htmlFor="items">Number of Items</Label>
+              <Input
+                id="items"
+                type="number"
+                placeholder="e.g., 1"
+                value={formData.items}
+                onChange={(e) => setFormData({ ...formData, items: e.target.value })}
+                data-testid="input-transfer-items"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowAddDialog(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={() => {
+                toast({
+                  title: "Transfer Created",
+                  description: `Transfer from ${formData.fromLocation} to ${formData.toLocation} has been created`,
+                });
+                setFormData({ fromLocation: "", toLocation: "", items: "" });
+                setShowAddDialog(false);
+              }}
+              data-testid="button-transfer-submit"
+            >
+              Create Transfer
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

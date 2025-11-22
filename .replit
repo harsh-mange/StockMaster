@@ -20,12 +20,12 @@ externalPort = 3001
 exposeLocalhost = true
 
 [[ports]]
-localPort = 35105
-externalPort = 3002
-
-[[ports]]
 localPort = 44271
 externalPort = 3000
+
+[[ports]]
+localPort = 45743
+externalPort = 3003
 
 [env]
 PORT = "5000"

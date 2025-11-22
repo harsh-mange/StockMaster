@@ -1,5 +1,7 @@
 import { FilterBar } from "@/components/FilterBar";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Plus } from "lucide-react";
 import { useState } from "react";
@@ -12,12 +14,24 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
 
 type DocumentStatus = "DRAFT" | "WAITING" | "READY" | "DONE" | "CANCELED";
 
 export default function Receipts() {
   const { toast } = useToast();
   const [statusFilter, setStatusFilter] = useState("");
+  const [showAddDialog, setShowAddDialog] = useState(false);
+  const [formData, setFormData] = useState({
+    supplier: "",
+    items: "",
+  });
 
   // todo: remove mock functionality
   const receipts = [
@@ -71,10 +85,7 @@ export default function Receipts() {
         <Button 
           className="rounded-xl" 
           data-testid="button-create-receipt"
-          onClick={() => toast({
-            title: "Create Receipt",
-            description: "Receipt creation form would open here",
-          })}
+          onClick={() => setShowAddDialog(true)}
         >
           <Plus className="w-4 h-4 mr-2" />
           Create Receipt
@@ -137,6 +148,55 @@ export default function Receipts() {
           </TableBody>
         </Table>
       </div>
+
+      <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Create New Receipt</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="supplier">Supplier</Label>
+              <Input
+                id="supplier"
+                placeholder="e.g., Steel Supplies Ltd"
+                value={formData.supplier}
+                onChange={(e) => setFormData({ ...formData, supplier: e.target.value })}
+                data-testid="input-receipt-supplier"
+              />
+            </div>
+            <div>
+              <Label htmlFor="items">Number of Items</Label>
+              <Input
+                id="items"
+                type="number"
+                placeholder="e.g., 5"
+                value={formData.items}
+                onChange={(e) => setFormData({ ...formData, items: e.target.value })}
+                data-testid="input-receipt-items"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowAddDialog(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={() => {
+                toast({
+                  title: "Receipt Created",
+                  description: `Receipt from ${formData.supplier} has been created`,
+                });
+                setFormData({ supplier: "", items: "" });
+                setShowAddDialog(false);
+              }}
+              data-testid="button-receipt-submit"
+            >
+              Create Receipt
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -1,5 +1,7 @@
 import { FilterBar } from "@/components/FilterBar";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Plus } from "lucide-react";
 import { useState } from "react";
@@ -12,12 +14,24 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
 
 type DocumentStatus = "DRAFT" | "WAITING" | "READY" | "DONE" | "CANCELED";
 
 export default function Deliveries() {
   const { toast } = useToast();
   const [statusFilter, setStatusFilter] = useState("");
+  const [showAddDialog, setShowAddDialog] = useState(false);
+  const [formData, setFormData] = useState({
+    customer: "",
+    items: "",
+  });
 
   // todo: remove mock functionality
   const deliveries = [
@@ -63,10 +77,7 @@ export default function Deliveries() {
         <Button 
           className="rounded-xl" 
           data-testid="button-create-delivery"
-          onClick={() => toast({
-            title: "Create Delivery",
-            description: "Delivery creation form would open here",
-          })}
+          onClick={() => setShowAddDialog(true)}
         >
           <Plus className="w-4 h-4 mr-2" />
           Create Delivery
@@ -129,6 +140,55 @@ export default function Deliveries() {
           </TableBody>
         </Table>
       </div>
+
+      <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Create New Delivery</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="customer">Customer</Label>
+              <Input
+                id="customer"
+                placeholder="e.g., ABC Manufacturing"
+                value={formData.customer}
+                onChange={(e) => setFormData({ ...formData, customer: e.target.value })}
+                data-testid="input-delivery-customer"
+              />
+            </div>
+            <div>
+              <Label htmlFor="items">Number of Items</Label>
+              <Input
+                id="items"
+                type="number"
+                placeholder="e.g., 4"
+                value={formData.items}
+                onChange={(e) => setFormData({ ...formData, items: e.target.value })}
+                data-testid="input-delivery-items"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowAddDialog(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={() => {
+                toast({
+                  title: "Delivery Created",
+                  description: `Delivery to ${formData.customer} has been created`,
+                });
+                setFormData({ customer: "", items: "" });
+                setShowAddDialog(false);
+              }}
+              data-testid="button-delivery-submit"
+            >
+              Create Delivery
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

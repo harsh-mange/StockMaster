@@ -3,6 +3,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Plus, Edit, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useState } from "react";
 import {
   Table,
   TableBody,
@@ -12,9 +13,28 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
 
 export default function Settings() {
   const { toast } = useToast();
+  const [showWarehouseDialog, setShowWarehouseDialog] = useState(false);
+  const [showLocationDialog, setShowLocationDialog] = useState(false);
+  const [warehouseForm, setWarehouseForm] = useState({
+    name: "",
+    code: "",
+    address: "",
+  });
+  const [locationForm, setLocationForm] = useState({
+    warehouse: "",
+    name: "",
+    code: "",
+  });
   // todo: remove mock functionality
   const warehouses = [
     {
@@ -63,10 +83,7 @@ export default function Settings() {
             <Button 
               className="rounded-xl" 
               data-testid="button-add-warehouse"
-              onClick={() => toast({
-                title: "Add Warehouse",
-                description: "Warehouse creation form would open here",
-              })}
+              onClick={() => setShowWarehouseDialog(true)}
             >
               <Plus className="w-4 h-4 mr-2" />
               Add Warehouse
@@ -129,10 +146,7 @@ export default function Settings() {
             <Button 
               className="rounded-xl" 
               data-testid="button-add-location"
-              onClick={() => toast({
-                title: "Add Location",
-                description: "Location creation form would open here",
-              })}
+              onClick={() => setShowLocationDialog(true)}
             >
               <Plus className="w-4 h-4 mr-2" />
               Add Location
@@ -188,6 +202,122 @@ export default function Settings() {
           </div>
         </TabsContent>
       </Tabs>
+
+      <Dialog open={showWarehouseDialog} onOpenChange={setShowWarehouseDialog}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Add New Warehouse</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="warehouse-name">Warehouse Name</Label>
+              <Input
+                id="warehouse-name"
+                placeholder="e.g., Main Warehouse"
+                value={warehouseForm.name}
+                onChange={(e) => setWarehouseForm({ ...warehouseForm, name: e.target.value })}
+                data-testid="input-warehouse-name"
+              />
+            </div>
+            <div>
+              <Label htmlFor="warehouse-code">Code</Label>
+              <Input
+                id="warehouse-code"
+                placeholder="e.g., MAIN"
+                value={warehouseForm.code}
+                onChange={(e) => setWarehouseForm({ ...warehouseForm, code: e.target.value })}
+                data-testid="input-warehouse-code"
+              />
+            </div>
+            <div>
+              <Label htmlFor="warehouse-address">Address</Label>
+              <Input
+                id="warehouse-address"
+                placeholder="e.g., 123 Industrial Blvd"
+                value={warehouseForm.address}
+                onChange={(e) => setWarehouseForm({ ...warehouseForm, address: e.target.value })}
+                data-testid="input-warehouse-address"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowWarehouseDialog(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={() => {
+                toast({
+                  title: "Warehouse Added",
+                  description: `${warehouseForm.name} has been added successfully`,
+                });
+                setWarehouseForm({ name: "", code: "", address: "" });
+                setShowWarehouseDialog(false);
+              }}
+              data-testid="button-warehouse-submit"
+            >
+              Add Warehouse
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={showLocationDialog} onOpenChange={setShowLocationDialog}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Add New Location</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="location-warehouse">Warehouse</Label>
+              <Input
+                id="location-warehouse"
+                placeholder="e.g., Main Warehouse"
+                value={locationForm.warehouse}
+                onChange={(e) => setLocationForm({ ...locationForm, warehouse: e.target.value })}
+                data-testid="input-location-warehouse"
+              />
+            </div>
+            <div>
+              <Label htmlFor="location-name">Location Name</Label>
+              <Input
+                id="location-name"
+                placeholder="e.g., Zone A1"
+                value={locationForm.name}
+                onChange={(e) => setLocationForm({ ...locationForm, name: e.target.value })}
+                data-testid="input-location-name"
+              />
+            </div>
+            <div>
+              <Label htmlFor="location-code">Code</Label>
+              <Input
+                id="location-code"
+                placeholder="e.g., MAIN-A1"
+                value={locationForm.code}
+                onChange={(e) => setLocationForm({ ...locationForm, code: e.target.value })}
+                data-testid="input-location-code"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowLocationDialog(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={() => {
+                toast({
+                  title: "Location Added",
+                  description: `${locationForm.name} has been added successfully`,
+                });
+                setLocationForm({ warehouse: "", name: "", code: "" });
+                setShowLocationDialog(false);
+              }}
+              data-testid="button-location-submit"
+            >
+              Add Location
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

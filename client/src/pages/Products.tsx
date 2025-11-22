@@ -1,6 +1,8 @@
 import { FilterBar } from "@/components/FilterBar";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Plus, AlertTriangle } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -12,11 +14,26 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
 
 export default function Products() {
   const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
+  const [showAddDialog, setShowAddDialog] = useState(false);
+  const [formData, setFormData] = useState({
+    sku: "",
+    name: "",
+    category: "",
+    uom: "",
+    reorderPoint: "",
+  });
 
   // todo: remove mock functionality
   const products = [
@@ -82,10 +99,7 @@ export default function Products() {
         <Button 
           className="rounded-xl" 
           data-testid="button-add-product"
-          onClick={() => toast({
-            title: "Add Product",
-            description: "Product creation form would open here",
-          })}
+          onClick={() => setShowAddDialog(true)}
         >
           <Plus className="w-4 h-4 mr-2" />
           Add Product
@@ -147,6 +161,85 @@ export default function Products() {
           </TableBody>
         </Table>
       </div>
+
+      <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Add New Product</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="sku">SKU</Label>
+              <Input
+                id="sku"
+                placeholder="e.g., STEEL-001"
+                value={formData.sku}
+                onChange={(e) => setFormData({ ...formData, sku: e.target.value })}
+                data-testid="input-product-sku"
+              />
+            </div>
+            <div>
+              <Label htmlFor="name">Product Name</Label>
+              <Input
+                id="name"
+                placeholder="e.g., Steel Plate 10mm"
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                data-testid="input-product-name"
+              />
+            </div>
+            <div>
+              <Label htmlFor="category">Category</Label>
+              <Input
+                id="category"
+                placeholder="e.g., Raw Materials"
+                value={formData.category}
+                onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                data-testid="input-product-category"
+              />
+            </div>
+            <div>
+              <Label htmlFor="uom">Unit of Measure</Label>
+              <Input
+                id="uom"
+                placeholder="e.g., kg"
+                value={formData.uom}
+                onChange={(e) => setFormData({ ...formData, uom: e.target.value })}
+                data-testid="input-product-uom"
+              />
+            </div>
+            <div>
+              <Label htmlFor="reorder">Reorder Point</Label>
+              <Input
+                id="reorder"
+                type="number"
+                placeholder="e.g., 100"
+                value={formData.reorderPoint}
+                onChange={(e) => setFormData({ ...formData, reorderPoint: e.target.value })}
+                data-testid="input-product-reorder"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowAddDialog(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={() => {
+                toast({
+                  title: "Product Added",
+                  description: `${formData.name} has been added successfully`,
+                });
+                setFormData({ sku: "", name: "", category: "", uom: "", reorderPoint: "" });
+                setShowAddDialog(false);
+              }}
+              data-testid="button-add-product-submit"
+            >
+              Add Product
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

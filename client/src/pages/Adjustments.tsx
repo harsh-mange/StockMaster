@@ -1,5 +1,7 @@
 import { FilterBar } from "@/components/FilterBar";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -11,10 +13,23 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
 
 export default function Adjustments() {
   const { toast } = useToast();
   const [locationFilter, setLocationFilter] = useState("");
+  const [showAddDialog, setShowAddDialog] = useState(false);
+  const [formData, setFormData] = useState({
+    location: "",
+    reason: "",
+    items: "",
+  });
 
   // todo: remove mock functionality
   const adjustments = [
@@ -61,10 +76,7 @@ export default function Adjustments() {
         <Button 
           className="rounded-xl" 
           data-testid="button-create-adjustment"
-          onClick={() => toast({
-            title: "Create Adjustment",
-            description: "Adjustment creation form would open here",
-          })}
+          onClick={() => setShowAddDialog(true)}
         >
           <Plus className="w-4 h-4 mr-2" />
           Create Adjustment
@@ -110,6 +122,65 @@ export default function Adjustments() {
           </TableBody>
         </Table>
       </div>
+
+      <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Create New Adjustment</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="location">Location</Label>
+              <Input
+                id="location"
+                placeholder="e.g., Main-A1"
+                value={formData.location}
+                onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                data-testid="input-adjustment-location"
+              />
+            </div>
+            <div>
+              <Label htmlFor="reason">Reason</Label>
+              <Input
+                id="reason"
+                placeholder="e.g., Physical count variance"
+                value={formData.reason}
+                onChange={(e) => setFormData({ ...formData, reason: e.target.value })}
+                data-testid="input-adjustment-reason"
+              />
+            </div>
+            <div>
+              <Label htmlFor="items">Number of Items</Label>
+              <Input
+                id="items"
+                type="number"
+                placeholder="e.g., 3"
+                value={formData.items}
+                onChange={(e) => setFormData({ ...formData, items: e.target.value })}
+                data-testid="input-adjustment-items"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowAddDialog(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={() => {
+                toast({
+                  title: "Adjustment Created",
+                  description: `Adjustment for ${formData.location} has been created`,
+                });
+                setFormData({ location: "", reason: "", items: "" });
+                setShowAddDialog(false);
+              }}
+              data-testid="button-adjustment-submit"
+            >
+              Create Adjustment
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
