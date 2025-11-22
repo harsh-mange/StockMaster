@@ -1,0 +1,143 @@
+import { FilterBar } from "@/components/FilterBar";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Plus, AlertTriangle } from "lucide-react";
+import { useState } from "react";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+
+export default function Products() {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("");
+
+  // todo: remove mock functionality
+  const products = [
+    {
+      id: "1",
+      sku: "STEEL-001",
+      name: "Steel Plate 10mm",
+      category: "Raw Materials",
+      uom: "kg",
+      totalStock: 450,
+      reorderPoint: 100,
+      locations: [
+        { name: "Main-A1", stock: 250 },
+        { name: "Main-A2", stock: 200 },
+      ],
+    },
+    {
+      id: "2",
+      sku: "FRAME-002",
+      name: "Door Frame Assembly",
+      category: "Components",
+      uom: "pcs",
+      totalStock: 85,
+      reorderPoint: 50,
+      locations: [
+        { name: "Prod-B1", stock: 60 },
+        { name: "Prod-B2", stock: 25 },
+      ],
+    },
+    {
+      id: "3",
+      sku: "PAINT-003",
+      name: "Industrial Paint White",
+      category: "Raw Materials",
+      uom: "liter",
+      totalStock: 25,
+      reorderPoint: 50,
+      locations: [{ name: "Main-C1", stock: 25 }],
+    },
+  ];
+
+  const filters = [
+    {
+      label: "All Categories",
+      value: "category",
+      options: [
+        { label: "All Categories", value: "all" },
+        { label: "Raw Materials", value: "raw" },
+        { label: "Components", value: "components" },
+        { label: "Finished Goods", value: "finished" },
+      ],
+      onChange: setCategoryFilter,
+    },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold mb-2">Products</h1>
+          <p className="text-muted-foreground">Manage your product inventory</p>
+        </div>
+        <Button className="rounded-xl" data-testid="button-add-product">
+          <Plus className="w-4 h-4 mr-2" />
+          Add Product
+        </Button>
+      </div>
+
+      <FilterBar
+        searchPlaceholder="Search by SKU or name..."
+        onSearchChange={setSearchQuery}
+        filters={filters}
+      />
+
+      <div className="bg-card backdrop-blur-xl border border-card-border rounded-2xl overflow-hidden">
+        <Table>
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="font-medium">SKU</TableHead>
+              <TableHead className="font-medium">Name</TableHead>
+              <TableHead className="font-medium">Category</TableHead>
+              <TableHead className="font-medium">UoM</TableHead>
+              <TableHead className="font-medium text-right">Total Stock</TableHead>
+              <TableHead className="font-medium">Status</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {products.map((product) => {
+              const isLowStock = product.totalStock <= product.reorderPoint;
+              return (
+                <TableRow
+                  key={product.id}
+                  className="hover-elevate cursor-pointer"
+                  data-testid={`row-product-${product.id}`}
+                  onClick={() => console.log("View product:", product.sku)}
+                >
+                  <TableCell className="font-mono font-medium">{product.sku}</TableCell>
+                  <TableCell>{product.name}</TableCell>
+                  <TableCell>
+                    <Badge variant="secondary" className="rounded-full">
+                      {product.category}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">{product.uom}</TableCell>
+                  <TableCell className="text-right font-mono font-semibold">
+                    {product.totalStock}
+                  </TableCell>
+                  <TableCell>
+                    {isLowStock ? (
+                      <div className="flex items-center gap-2 text-destructive">
+                        <AlertTriangle className="w-4 h-4" />
+                        <span className="text-sm font-medium">Low Stock</span>
+                      </div>
+                    ) : (
+                      <span className="text-sm text-chart-2">In Stock</span>
+                    )}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </div>
+    </div>
+  );
+}
