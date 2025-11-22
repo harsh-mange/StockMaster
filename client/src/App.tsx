@@ -18,7 +18,6 @@ import MoveHistory from "./pages/MoveHistory";
 import Settings from "./pages/Settings";
 import Auth from "./pages/Auth";
 import NotFound from "@/pages/not-found";
-import { generateToken } from "@/lib/auth";
 
 function AppContent() {
   const { user, isLoading } = useAuth();

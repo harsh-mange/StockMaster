@@ -11,14 +11,14 @@ export interface FallbackUser {
   role: string;
 }
 
-// In-memory user store
+// In-memory user store with plaintext for fallback (development only)
 const fallbackUsers: Map<string, FallbackUser> = new Map([
   [
     "admin@warehouse.local",
     {
       id: "admin-id",
       email: "admin@warehouse.local",
-      password: "$2b$10$nOUIs5kJ7naTuTFkWK1Be.mk4xFbWK5/isL4cUWqdO5R7bPLhYPQi", // Admin123! hashed
+      password: "Admin123!", // Plaintext for fallback/development
       fullName: "Admin User",
       role: "ADMIN",
     },
@@ -31,7 +31,16 @@ export async function fallbackLogin(email: string, password: string) {
     throw new Error("User not found");
   }
 
-  const isValid = await verifyPassword(password, user.password);
+  // For fallback auth, check if password is plaintext or hashed
+  let isValid = false;
+  if (user.password.startsWith("$2b$")) {
+    // Hashed password - use bcrypt verify
+    isValid = await verifyPassword(password, user.password);
+  } else {
+    // Plaintext password - direct comparison (development fallback only)
+    isValid = password === user.password;
+  }
+
   if (!isValid) {
     throw new Error("Invalid password");
   }
