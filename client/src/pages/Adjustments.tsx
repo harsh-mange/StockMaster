@@ -6,6 +6,13 @@ import { Plus } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Table,
   TableBody,
   TableCell,
@@ -21,6 +28,9 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 
+const LOCATIONS = ["Main-A1", "Main-A2", "Main-C1", "Prod-B1", "Prod-B2"];
+const REASONS = ["Physical count variance", "Damaged goods", "Quality issue", "Inventory adjustment"];
+
 export default function Adjustments() {
   const { toast } = useToast();
   const [locationFilter, setLocationFilter] = useState("");
@@ -31,8 +41,7 @@ export default function Adjustments() {
     items: "",
   });
 
-  // todo: remove mock functionality
-  const adjustments = [
+  const [adjustments, setAdjustments] = useState([
     {
       id: "1",
       reference: "ADJ-20251122-001",
@@ -51,7 +60,7 @@ export default function Adjustments() {
       createdAt: "2025-11-22 17:00",
       createdBy: "Warehouse Staff",
     },
-  ];
+  ]);
 
   const filters = [
     {
@@ -131,23 +140,33 @@ export default function Adjustments() {
           <div className="space-y-4">
             <div>
               <Label htmlFor="location">Location</Label>
-              <Input
-                id="location"
-                placeholder="e.g., Main-A1"
-                value={formData.location}
-                onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                data-testid="input-adjustment-location"
-              />
+              <Select value={formData.location} onValueChange={(value) => setFormData({ ...formData, location: value })}>
+                <SelectTrigger id="location" data-testid="input-adjustment-location">
+                  <SelectValue placeholder="Select a location" />
+                </SelectTrigger>
+                <SelectContent>
+                  {LOCATIONS.map((loc) => (
+                    <SelectItem key={loc} value={loc}>
+                      {loc}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div>
               <Label htmlFor="reason">Reason</Label>
-              <Input
-                id="reason"
-                placeholder="e.g., Physical count variance"
-                value={formData.reason}
-                onChange={(e) => setFormData({ ...formData, reason: e.target.value })}
-                data-testid="input-adjustment-reason"
-              />
+              <Select value={formData.reason} onValueChange={(value) => setFormData({ ...formData, reason: value })}>
+                <SelectTrigger id="reason" data-testid="input-adjustment-reason">
+                  <SelectValue placeholder="Select a reason" />
+                </SelectTrigger>
+                <SelectContent>
+                  {REASONS.map((r) => (
+                    <SelectItem key={r} value={r}>
+                      {r}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div>
               <Label htmlFor="items">Number of Items</Label>
@@ -167,6 +186,24 @@ export default function Adjustments() {
             </Button>
             <Button
               onClick={() => {
+                if (!formData.location || !formData.reason || !formData.items) {
+                  toast({
+                    title: "Error",
+                    description: "Please fill all fields",
+                    variant: "destructive",
+                  });
+                  return;
+                }
+                const newAdjustment = {
+                  id: String(adjustments.length + 1),
+                  reference: `ADJ-${new Date().toISOString().split('T')[0].replace(/-/g, '')}-${String(adjustments.length + 1).padStart(3, '0')}`,
+                  location: formData.location,
+                  reason: formData.reason,
+                  itemCount: parseInt(formData.items) || 0,
+                  createdAt: new Date().toLocaleString(),
+                  createdBy: "Current User",
+                };
+                setAdjustments([...adjustments, newAdjustment]);
                 toast({
                   title: "Adjustment Created",
                   description: `Adjustment for ${formData.location} has been created`,

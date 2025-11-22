@@ -7,6 +7,13 @@ import { Plus } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Table,
   TableBody,
   TableCell,
@@ -24,6 +31,8 @@ import {
 
 type DocumentStatus = "DRAFT" | "WAITING" | "READY" | "DONE" | "CANCELED";
 
+const STATUSES: DocumentStatus[] = ["DRAFT", "WAITING", "READY", "DONE", "CANCELED"];
+
 export default function Deliveries() {
   const { toast } = useToast();
   const [statusFilter, setStatusFilter] = useState("");
@@ -33,8 +42,7 @@ export default function Deliveries() {
     items: "",
   });
 
-  // todo: remove mock functionality
-  const deliveries = [
+  const [deliveries, setDeliveries] = useState([
     {
       id: "1",
       reference: "DO-20251122-001",
@@ -51,7 +59,7 @@ export default function Deliveries() {
       itemCount: 2,
       createdAt: "2025-11-22 15:30",
     },
-  ];
+  ]);
 
   const filters = [
     {
@@ -175,6 +183,23 @@ export default function Deliveries() {
             </Button>
             <Button
               onClick={() => {
+                if (!formData.customer || !formData.items) {
+                  toast({
+                    title: "Error",
+                    description: "Please fill all fields",
+                    variant: "destructive",
+                  });
+                  return;
+                }
+                const newDelivery = {
+                  id: String(deliveries.length + 1),
+                  reference: `DO-${new Date().toISOString().split('T')[0].replace(/-/g, '')}-${String(deliveries.length + 1).padStart(3, '0')}`,
+                  customer: formData.customer,
+                  status: "DRAFT" as DocumentStatus,
+                  itemCount: parseInt(formData.items) || 0,
+                  createdAt: new Date().toLocaleString(),
+                };
+                setDeliveries([...deliveries, newDelivery]);
                 toast({
                   title: "Delivery Created",
                   description: `Delivery to ${formData.customer} has been created`,

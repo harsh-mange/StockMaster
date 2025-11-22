@@ -7,6 +7,13 @@ import { Plus, ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Table,
   TableBody,
   TableCell,
@@ -24,6 +31,8 @@ import {
 
 type DocumentStatus = "DRAFT" | "WAITING" | "READY" | "DONE" | "CANCELED";
 
+const LOCATIONS = ["Main-A1", "Main-A2", "Main-C1", "Prod-B1", "Prod-B2"];
+
 export default function Transfers() {
   const { toast } = useToast();
   const [statusFilter, setStatusFilter] = useState("");
@@ -34,8 +43,7 @@ export default function Transfers() {
     items: "",
   });
 
-  // todo: remove mock functionality
-  const transfers = [
+  const [transfers, setTransfers] = useState([
     {
       id: "1",
       reference: "TRF-20251122-045",
@@ -54,7 +62,7 @@ export default function Transfers() {
       itemCount: 2,
       createdAt: "2025-11-22 16:00",
     },
-  ];
+  ]);
 
   const filters = [
     {
@@ -158,23 +166,33 @@ export default function Transfers() {
           <div className="space-y-4">
             <div>
               <Label htmlFor="from">From Location</Label>
-              <Input
-                id="from"
-                placeholder="e.g., Main-A1"
-                value={formData.fromLocation}
-                onChange={(e) => setFormData({ ...formData, fromLocation: e.target.value })}
-                data-testid="input-transfer-from"
-              />
+              <Select value={formData.fromLocation} onValueChange={(value) => setFormData({ ...formData, fromLocation: value })}>
+                <SelectTrigger id="from" data-testid="input-transfer-from">
+                  <SelectValue placeholder="Select from location" />
+                </SelectTrigger>
+                <SelectContent>
+                  {LOCATIONS.map((loc) => (
+                    <SelectItem key={loc} value={loc}>
+                      {loc}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div>
               <Label htmlFor="to">To Location</Label>
-              <Input
-                id="to"
-                placeholder="e.g., Prod-B1"
-                value={formData.toLocation}
-                onChange={(e) => setFormData({ ...formData, toLocation: e.target.value })}
-                data-testid="input-transfer-to"
-              />
+              <Select value={formData.toLocation} onValueChange={(value) => setFormData({ ...formData, toLocation: value })}>
+                <SelectTrigger id="to" data-testid="input-transfer-to">
+                  <SelectValue placeholder="Select to location" />
+                </SelectTrigger>
+                <SelectContent>
+                  {LOCATIONS.map((loc) => (
+                    <SelectItem key={loc} value={loc}>
+                      {loc}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div>
               <Label htmlFor="items">Number of Items</Label>
@@ -194,6 +212,24 @@ export default function Transfers() {
             </Button>
             <Button
               onClick={() => {
+                if (!formData.fromLocation || !formData.toLocation || !formData.items) {
+                  toast({
+                    title: "Error",
+                    description: "Please fill all fields",
+                    variant: "destructive",
+                  });
+                  return;
+                }
+                const newTransfer = {
+                  id: String(transfers.length + 1),
+                  reference: `TRF-${new Date().toISOString().split('T')[0].replace(/-/g, '')}-${String(transfers.length + 45).padStart(3, '0')}`,
+                  fromLocation: formData.fromLocation,
+                  toLocation: formData.toLocation,
+                  status: "DRAFT" as DocumentStatus,
+                  itemCount: parseInt(formData.items) || 0,
+                  createdAt: new Date().toLocaleString(),
+                };
+                setTransfers([...transfers, newTransfer]);
                 toast({
                   title: "Transfer Created",
                   description: `Transfer from ${formData.fromLocation} to ${formData.toLocation} has been created`,

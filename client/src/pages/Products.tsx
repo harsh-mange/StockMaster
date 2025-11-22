@@ -7,6 +7,13 @@ import { Plus, AlertTriangle } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Table,
   TableBody,
   TableCell,
@@ -22,6 +29,8 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 
+const CATEGORIES = ["Raw Materials", "Components", "Finished Goods"];
+
 export default function Products() {
   const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
@@ -35,8 +44,7 @@ export default function Products() {
     reorderPoint: "",
   });
 
-  // todo: remove mock functionality
-  const products = [
+  const [products, setProducts] = useState([
     {
       id: "1",
       sku: "STEEL-001",
@@ -73,7 +81,7 @@ export default function Products() {
       reorderPoint: 50,
       locations: [{ name: "Main-C1", stock: 25 }],
     },
-  ];
+  ]);
 
   const filters = [
     {
@@ -190,13 +198,18 @@ export default function Products() {
             </div>
             <div>
               <Label htmlFor="category">Category</Label>
-              <Input
-                id="category"
-                placeholder="e.g., Raw Materials"
-                value={formData.category}
-                onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                data-testid="input-product-category"
-              />
+              <Select value={formData.category} onValueChange={(value) => setFormData({ ...formData, category: value })}>
+                <SelectTrigger id="category" data-testid="input-product-category">
+                  <SelectValue placeholder="Select a category" />
+                </SelectTrigger>
+                <SelectContent>
+                  {CATEGORIES.map((cat) => (
+                    <SelectItem key={cat} value={cat}>
+                      {cat}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div>
               <Label htmlFor="uom">Unit of Measure</Label>
@@ -226,6 +239,25 @@ export default function Products() {
             </Button>
             <Button
               onClick={() => {
+                if (!formData.sku || !formData.name || !formData.category || !formData.uom) {
+                  toast({
+                    title: "Error",
+                    description: "Please fill all required fields",
+                    variant: "destructive",
+                  });
+                  return;
+                }
+                const newProduct = {
+                  id: String(products.length + 1),
+                  sku: formData.sku,
+                  name: formData.name,
+                  category: formData.category,
+                  uom: formData.uom,
+                  totalStock: 0,
+                  reorderPoint: parseInt(formData.reorderPoint) || 0,
+                  locations: [],
+                };
+                setProducts([...products, newProduct]);
                 toast({
                   title: "Product Added",
                   description: `${formData.name} has been added successfully`,

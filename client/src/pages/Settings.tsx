@@ -5,6 +5,13 @@ import { Plus, Edit, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Table,
   TableBody,
   TableCell,
@@ -35,8 +42,8 @@ export default function Settings() {
     name: "",
     code: "",
   });
-  // todo: remove mock functionality
-  const warehouses = [
+  
+  const [warehouses, setWarehouses] = useState([
     {
       id: "1",
       name: "Main Warehouse",
@@ -51,15 +58,15 @@ export default function Settings() {
       address: "456 Factory Lane",
       locationCount: 3,
     },
-  ];
+  ]);
 
-  const locations = [
+  const [locations, setLocations] = useState([
     { id: "1", warehouse: "Main Warehouse", name: "Zone A1", code: "MAIN-A1" },
     { id: "2", warehouse: "Main Warehouse", name: "Zone A2", code: "MAIN-A2" },
     { id: "3", warehouse: "Main Warehouse", name: "Zone C1", code: "MAIN-C1" },
     { id: "4", warehouse: "Production", name: "Zone B1", code: "PROD-B1" },
     { id: "5", warehouse: "Production", name: "Zone B2", code: "PROD-B2" },
-  ];
+  ]);
 
   return (
     <div className="space-y-6">
@@ -246,6 +253,22 @@ export default function Settings() {
             </Button>
             <Button
               onClick={() => {
+                if (!warehouseForm.name || !warehouseForm.code) {
+                  toast({
+                    title: "Error",
+                    description: "Please fill required fields",
+                    variant: "destructive",
+                  });
+                  return;
+                }
+                const newWarehouse = {
+                  id: String(warehouses.length + 1),
+                  name: warehouseForm.name,
+                  code: warehouseForm.code,
+                  address: warehouseForm.address,
+                  locationCount: 0,
+                };
+                setWarehouses([...warehouses, newWarehouse]);
                 toast({
                   title: "Warehouse Added",
                   description: `${warehouseForm.name} has been added successfully`,
@@ -269,13 +292,18 @@ export default function Settings() {
           <div className="space-y-4">
             <div>
               <Label htmlFor="location-warehouse">Warehouse</Label>
-              <Input
-                id="location-warehouse"
-                placeholder="e.g., Main Warehouse"
-                value={locationForm.warehouse}
-                onChange={(e) => setLocationForm({ ...locationForm, warehouse: e.target.value })}
-                data-testid="input-location-warehouse"
-              />
+              <Select value={locationForm.warehouse} onValueChange={(value) => setLocationForm({ ...locationForm, warehouse: value })}>
+                <SelectTrigger id="location-warehouse" data-testid="input-location-warehouse">
+                  <SelectValue placeholder="Select a warehouse" />
+                </SelectTrigger>
+                <SelectContent>
+                  {warehouses.map((wh) => (
+                    <SelectItem key={wh.id} value={wh.name}>
+                      {wh.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div>
               <Label htmlFor="location-name">Location Name</Label>
@@ -304,6 +332,21 @@ export default function Settings() {
             </Button>
             <Button
               onClick={() => {
+                if (!locationForm.warehouse || !locationForm.name || !locationForm.code) {
+                  toast({
+                    title: "Error",
+                    description: "Please fill all fields",
+                    variant: "destructive",
+                  });
+                  return;
+                }
+                const newLocation = {
+                  id: String(locations.length + 1),
+                  warehouse: locationForm.warehouse,
+                  name: locationForm.name,
+                  code: locationForm.code,
+                };
+                setLocations([...locations, newLocation]);
                 toast({
                   title: "Location Added",
                   description: `${locationForm.name} has been added successfully`,

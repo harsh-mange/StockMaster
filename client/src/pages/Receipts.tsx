@@ -7,6 +7,13 @@ import { Plus } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Table,
   TableBody,
   TableCell,
@@ -24,6 +31,8 @@ import {
 
 type DocumentStatus = "DRAFT" | "WAITING" | "READY" | "DONE" | "CANCELED";
 
+const STATUSES: DocumentStatus[] = ["DRAFT", "WAITING", "READY", "DONE", "CANCELED"];
+
 export default function Receipts() {
   const { toast } = useToast();
   const [statusFilter, setStatusFilter] = useState("");
@@ -33,8 +42,7 @@ export default function Receipts() {
     items: "",
   });
 
-  // todo: remove mock functionality
-  const receipts = [
+  const [receipts, setReceipts] = useState([
     {
       id: "1",
       reference: "RCPT-20251122-001",
@@ -59,7 +67,7 @@ export default function Receipts() {
       itemCount: 2,
       createdAt: "2025-11-22 16:45",
     },
-  ];
+  ]);
 
   const filters = [
     {
@@ -183,6 +191,23 @@ export default function Receipts() {
             </Button>
             <Button
               onClick={() => {
+                if (!formData.supplier || !formData.items) {
+                  toast({
+                    title: "Error",
+                    description: "Please fill all fields",
+                    variant: "destructive",
+                  });
+                  return;
+                }
+                const newReceipt = {
+                  id: String(receipts.length + 1),
+                  reference: `RCPT-${new Date().toISOString().split('T')[0].replace(/-/g, '')}-${String(receipts.length + 1).padStart(3, '0')}`,
+                  supplier: formData.supplier,
+                  status: "DRAFT" as DocumentStatus,
+                  itemCount: parseInt(formData.items) || 0,
+                  createdAt: new Date().toLocaleString(),
+                };
+                setReceipts([...receipts, newReceipt]);
                 toast({
                   title: "Receipt Created",
                   description: `Receipt from ${formData.supplier} has been created`,
