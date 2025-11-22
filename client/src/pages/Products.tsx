@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Plus, AlertTriangle } from "lucide-react";
 import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
 import {
   Table,
   TableBody,
@@ -13,6 +14,7 @@ import {
 } from "@/components/ui/table";
 
 export default function Products() {
+  const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
 
@@ -77,7 +79,14 @@ export default function Products() {
           <h1 className="text-2xl font-semibold mb-2">Products</h1>
           <p className="text-muted-foreground">Manage your product inventory</p>
         </div>
-        <Button className="rounded-xl" data-testid="button-add-product">
+        <Button 
+          className="rounded-xl" 
+          data-testid="button-add-product"
+          onClick={() => toast({
+            title: "Add Product",
+            description: "Product creation form would open here",
+          })}
+        >
           <Plus className="w-4 h-4 mr-2" />
           Add Product
         </Button>

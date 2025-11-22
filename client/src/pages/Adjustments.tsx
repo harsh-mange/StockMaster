@@ -2,6 +2,7 @@ import { FilterBar } from "@/components/FilterBar";
 import { Button } from "@/components/ui/button";
 import { Plus } from "lucide-react";
 import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
 import {
   Table,
   TableBody,
@@ -12,6 +13,7 @@ import {
 } from "@/components/ui/table";
 
 export default function Adjustments() {
+  const { toast } = useToast();
   const [locationFilter, setLocationFilter] = useState("");
 
   // todo: remove mock functionality
@@ -56,7 +58,14 @@ export default function Adjustments() {
           <h1 className="text-2xl font-semibold mb-2">Stock Adjustments</h1>
           <p className="text-muted-foreground">Count-based inventory adjustments</p>
         </div>
-        <Button className="rounded-xl" data-testid="button-create-adjustment">
+        <Button 
+          className="rounded-xl" 
+          data-testid="button-create-adjustment"
+          onClick={() => toast({
+            title: "Create Adjustment",
+            description: "Adjustment creation form would open here",
+          })}
+        >
           <Plus className="w-4 h-4 mr-2" />
           Create Adjustment
         </Button>

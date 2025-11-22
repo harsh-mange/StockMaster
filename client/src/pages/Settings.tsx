@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Plus, Edit, Trash2 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 import {
   Table,
   TableBody,
@@ -13,6 +14,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function Settings() {
+  const { toast } = useToast();
   // todo: remove mock functionality
   const warehouses = [
     {
@@ -58,7 +60,14 @@ export default function Settings() {
 
         <TabsContent value="warehouses" className="space-y-4">
           <div className="flex justify-end">
-            <Button className="rounded-xl" data-testid="button-add-warehouse">
+            <Button 
+              className="rounded-xl" 
+              data-testid="button-add-warehouse"
+              onClick={() => toast({
+                title: "Add Warehouse",
+                description: "Warehouse creation form would open here",
+              })}
+            >
               <Plus className="w-4 h-4 mr-2" />
               Add Warehouse
             </Button>
@@ -117,7 +126,14 @@ export default function Settings() {
 
         <TabsContent value="locations" className="space-y-4">
           <div className="flex justify-end">
-            <Button className="rounded-xl" data-testid="button-add-location">
+            <Button 
+              className="rounded-xl" 
+              data-testid="button-add-location"
+              onClick={() => toast({
+                title: "Add Location",
+                description: "Location creation form would open here",
+              })}
+            >
               <Plus className="w-4 h-4 mr-2" />
               Add Location
             </Button>

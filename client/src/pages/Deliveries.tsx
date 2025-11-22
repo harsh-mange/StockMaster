@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Plus } from "lucide-react";
 import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
 import {
   Table,
   TableBody,
@@ -15,6 +16,7 @@ import {
 type DocumentStatus = "DRAFT" | "WAITING" | "READY" | "DONE" | "CANCELED";
 
 export default function Deliveries() {
+  const { toast } = useToast();
   const [statusFilter, setStatusFilter] = useState("");
 
   // todo: remove mock functionality
@@ -58,7 +60,14 @@ export default function Deliveries() {
           <h1 className="text-2xl font-semibold mb-2">Delivery Orders</h1>
           <p className="text-muted-foreground">Outgoing inventory shipments</p>
         </div>
-        <Button className="rounded-xl" data-testid="button-create-delivery">
+        <Button 
+          className="rounded-xl" 
+          data-testid="button-create-delivery"
+          onClick={() => toast({
+            title: "Create Delivery",
+            description: "Delivery creation form would open here",
+          })}
+        >
           <Plus className="w-4 h-4 mr-2" />
           Create Delivery
         </Button>

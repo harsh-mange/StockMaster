@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Plus, ArrowRight } from "lucide-react";
 import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
 import {
   Table,
   TableBody,
@@ -15,6 +16,7 @@ import {
 type DocumentStatus = "DRAFT" | "WAITING" | "READY" | "DONE" | "CANCELED";
 
 export default function Transfers() {
+  const { toast } = useToast();
   const [statusFilter, setStatusFilter] = useState("");
 
   // todo: remove mock functionality
@@ -60,7 +62,14 @@ export default function Transfers() {
           <h1 className="text-2xl font-semibold mb-2">Internal Transfers</h1>
           <p className="text-muted-foreground">Move stock between locations</p>
         </div>
-        <Button className="rounded-xl" data-testid="button-create-transfer">
+        <Button 
+          className="rounded-xl" 
+          data-testid="button-create-transfer"
+          onClick={() => toast({
+            title: "Create Transfer",
+            description: "Transfer creation form would open here",
+          })}
+        >
           <Plus className="w-4 h-4 mr-2" />
           Create Transfer
         </Button>

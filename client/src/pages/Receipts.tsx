@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Plus } from "lucide-react";
 import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
 import {
   Table,
   TableBody,
@@ -15,6 +16,7 @@ import {
 type DocumentStatus = "DRAFT" | "WAITING" | "READY" | "DONE" | "CANCELED";
 
 export default function Receipts() {
+  const { toast } = useToast();
   const [statusFilter, setStatusFilter] = useState("");
 
   // todo: remove mock functionality
@@ -66,7 +68,14 @@ export default function Receipts() {
           <h1 className="text-2xl font-semibold mb-2">Receipts</h1>
           <p className="text-muted-foreground">Incoming inventory receipts</p>
         </div>
-        <Button className="rounded-xl" data-testid="button-create-receipt">
+        <Button 
+          className="rounded-xl" 
+          data-testid="button-create-receipt"
+          onClick={() => toast({
+            title: "Create Receipt",
+            description: "Receipt creation form would open here",
+          })}
+        >
           <Plus className="w-4 h-4 mr-2" />
           Create Receipt
         </Button>
