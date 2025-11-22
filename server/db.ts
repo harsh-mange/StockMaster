@@ -29,6 +29,14 @@ const getDatabaseUrl = () => {
 const connectionString = getDatabaseUrl();
 console.log('Connecting to database:', connectionString.replace(/:[^:@]+@/, ':****@'));
 
+// For localhost connections, configure to retry on startup
+const pgPoolConfig = connectionString.includes('localhost') ? {
+  connectionString,
+  connectionTimeoutMillis: 5000,
+  idleTimeoutMillis: 30000,
+  max: 20,
+} : { connectionString };
+
 // Use regular pg driver for localhost, Neon for cloud connections
 const isLocalhost = connectionString.includes('localhost') || connectionString.includes('127.0.0.1');
 
@@ -36,7 +44,7 @@ let pool: any;
 let db: any;
 
 if (isLocalhost) {
-  pool = new PgPool({ connectionString });
+  pool = new PgPool(pgPoolConfig);
   db = drizzlePg(pool, { schema });
 } else {
   pool = new NeonPool({ connectionString });
