@@ -1,6 +1,3 @@
-import { drizzle } from "drizzle-orm/neon-serverless";
-import { Pool, neonConfig } from "@neondatabase/serverless";
-import ws from "ws";
 import * as schema from "@shared/schema";
 import {
   users,
@@ -17,15 +14,7 @@ import {
   stockLedger,
 } from "@shared/schema";
 import { hashPassword } from "./auth";
-
-neonConfig.webSocketConstructor = ws;
-
-if (!process.env.DATABASE_URL) {
-  throw new Error("DATABASE_URL must be set");
-}
-
-const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-const db = drizzle({ client: pool, schema });
+import { db, pool } from "./db";
 
 async function seed() {
   console.log("🌱 Seeding database...");
@@ -392,10 +381,12 @@ async function seed() {
   console.log("  Email: admin@local");
   console.log("  Password: Admin123!");
   
+  await pool.end();
   process.exit(0);
 }
 
-seed().catch((error) => {
+seed().catch(async (error) => {
   console.error("❌ Seeding failed:", error);
+  await pool.end();
   process.exit(1);
 });

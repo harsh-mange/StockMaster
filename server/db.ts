@@ -1,12 +1,44 @@
-import { drizzle } from "drizzle-orm/neon-serverless";
-import { Pool } from "@neondatabase/serverless";
+import { Pool as NeonPool, neonConfig } from "@neondatabase/serverless";
+import { drizzle as drizzleNeon } from "drizzle-orm/neon-serverless";
+import { Pool as PgPool } from "pg";
+import { drizzle as drizzlePg } from "drizzle-orm/node-postgres";
+import ws from "ws";
 import * as schema from "@shared/schema";
 
-if (!process.env.DATABASE_URL) {
-  throw new Error(
-    "DATABASE_URL must be set. Did you forget to provision a database?",
-  );
+neonConfig.webSocketConstructor = ws;
+
+// Build DATABASE_URL from components or use default local PostgreSQL
+const getDatabaseUrl = () => {
+  if (process.env.DATABASE_URL && process.env.DATABASE_URL.length > 0) {
+    return process.env.DATABASE_URL;
+  }
+  
+  // Try to construct from individual components
+  const { PGHOST, PGPORT, PGUSER, PGPASSWORD, PGDATABASE } = process.env;
+  if (PGHOST && PGPORT && PGUSER && PGDATABASE) {
+    const password = PGPASSWORD ? `:${PGPASSWORD}` : '';
+    return `postgresql://${PGUSER}${password}@${PGHOST}:${PGPORT}/${PGDATABASE}`;
+  }
+  
+  // Default to local PostgreSQL for development
+  return 'postgresql://localhost:5432/postgres';
+};
+
+const connectionString = getDatabaseUrl();
+console.log('Connecting to database:', connectionString.replace(/:[^:@]+@/, ':****@'));
+
+// Use regular pg driver for localhost, Neon for cloud connections
+const isLocalhost = connectionString.includes('localhost') || connectionString.includes('127.0.0.1');
+
+let pool: any;
+let db: any;
+
+if (isLocalhost) {
+  pool = new PgPool({ connectionString });
+  db = drizzlePg(pool, { schema });
+} else {
+  pool = new NeonPool({ connectionString });
+  db = drizzleNeon({ client: pool, schema });
 }
 
-export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-export const db = drizzle({ client: pool, schema });
+export { pool, db };
