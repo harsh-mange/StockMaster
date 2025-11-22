@@ -30,6 +30,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useAuth } from "@/lib/auth";
 
 const menuItems = [
   { title: "Dashboard", url: "/", icon: LayoutDashboard },
@@ -44,11 +45,17 @@ const menuItems = [
 
 export function AppSidebar() {
   const [location, setLocation] = useLocation();
+  const { user, logout } = useAuth();
 
   const handleLogout = () => {
-    console.log("Logout triggered");
-    // todo: remove mock functionality
+    logout();
   };
+
+  const initials = user?.fullName
+    ?.split(" ")
+    .map((n) => n[0])
+    .join("")
+    .toUpperCase() || "U";
 
   return (
     <Sidebar>
@@ -97,14 +104,14 @@ export function AppSidebar() {
               data-testid="button-profile-menu"
             >
               <Avatar className="w-8 h-8">
-                <AvatarImage src="" alt="User" />
+                <AvatarImage src="" alt={user?.fullName || "User"} />
                 <AvatarFallback className="bg-primary text-primary-foreground text-xs">
-                  AD
+                  {initials}
                 </AvatarFallback>
               </Avatar>
               <div className="flex flex-col items-start flex-1 min-w-0">
-                <span className="text-sm font-medium truncate">Admin User</span>
-                <span className="text-xs text-muted-foreground truncate">admin@local</span>
+                <span className="text-sm font-medium truncate">{user?.fullName}</span>
+                <span className="text-xs text-muted-foreground truncate">{user?.email}</span>
               </div>
             </button>
           </DropdownMenuTrigger>
