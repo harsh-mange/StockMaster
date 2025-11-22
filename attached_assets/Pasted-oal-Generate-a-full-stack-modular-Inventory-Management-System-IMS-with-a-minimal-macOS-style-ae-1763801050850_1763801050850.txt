@@ -1,0 +1,257 @@
+oal: Generate a full-stack, modular Inventory Management System (IMS) with a minimal, macOS-style aesthetic, consistent color tokens, accessible UI, robust input validation, backend APIs, data models, and a local database setup. Produce runnable code, DB migrations/seeds, tests, and README with start/dev instructions. Keep UI minimal, clean, and centered on usability for Inventory Managers and Warehouse Staff.
+Preferred stack (explicit):
+Frontend: React + TypeScript, Tailwind CSS (with macOS-style tokens), React Router, Zustand (or Redux Toolkit) for state, shadcn/ui or Headless UI for accessible components. Use component-driven structure.
+Backend: Node.js + TypeScript, Express (or Fastify) + tRPC optional, or REST; use Zod for validation.
+ORM / DB: Prisma + PostgreSQL (local dev) — provide Docker compose for Postgres. Include prisma schema, migrations, and seed script.
+Auth: JWT auth + secure password hashing (bcrypt) + email OTP-based password reset flow (simulate OTP in dev via console/log).
+Tests: Jest + Supertest for backend, React Testing Library for frontend.
+Dev tooling: ESLint, Prettier, Husky (pre-commit), and scripts for start/dev/test.
+Build a full-stack Inventory Management System (IMS) meeting the following functional requirements and technical constraints. Output a complete repository scaffold with working front-end and back-end projects, DB migrations, sample data, tests, and a README showing how to run locally (including Docker Compose for Postgres).
+UI / Design Requirements
+Use a macOS-style, minimal UI: light translucency (glass), subtle shadows, rounded corners (2xl), roomy spacing. Avoid heavy borders. Typography: system fonts (San Francisco stack). Use Tailwind with design tokens.
+Provide a color token theme (light & dark) that can be toggled. Example tokens:
+--bg: #f6f7f8 (light) / #0b0c0d (dark)
+--surface: rgba(255,255,255,0.7) (light glass) / rgba(24,24,24,0.7) (dark glass)
+--muted: #8b8f98
+--text: #0b0c0d / #f4f5f6
+--accent: #0a84ff (macOS blue)
+--danger: #ff3b30
+--success: #30d158
+Provide a left sidebar with Profile Menu (My Profile, Logout), and main vertical nav: Dashboard, Products, Receipts, Delivery Orders, Transfers, Adjustments, Move History, Settings. Use consistent spacing and keyboard-accessible focus outlines.
+Dashboard landing shows the KPIs: Total Products in Stock, Low / Out of Stock Items, Pending Receipts, Pending Deliveries, Internal Transfers Scheduled. Also provide dynamic filters (document type, status, warehouse/location, category).
+Forms must show inline validation messages and accessible labels. Use consistent field spacing, helper text, and a minimal macOS-like input style.
+Provide product list with SKU search, filters, and per-warehouse stock availability.
+Backend API & Data Model Requirements
+Provide REST endpoints (or tRPC) with Zod validation and descriptive error responses.
+Strong input validation on every endpoint. Return consistent error formats: { error: { code, message, details? } }.
+Support multi-warehouse stock location, SKU unique constraints, audit logging into a stock_ledger.
+Database / Models
+Create Prisma schema (TypeScript) with these models (fields should include createdAt/updatedAt where applicable). Example:
+model User {
+id String @id @default(cuid())
+email String @unique
+password String
+fullName String
+role UserRole
+otp String? // stored hashed or ephemeral
+createdAt DateTime @default(now())
+updatedAt DateTime @updatedAt
+}
+enum UserRole {
+ADMIN
+STOCK_MANAGER
+WAREHOUSE_STAFF
+}
+model Warehouse {
+id String @id @default(cuid())
+name String
+code String @unique
+address String?
+locations Location[]
+createdAt DateTime @default(now())
+updatedAt DateTime @updatedAt
+}
+model Location {
+id String @id @default(cuid())
+warehouse Warehouse @relation(fields: [warehouseId], references: [id])
+warehouseId String
+name String
+code String
+createdAt DateTime @default(now())
+updatedAt DateTime @updatedAt
+}
+model Product {
+id String @id @default(cuid())
+name String
+sku String @unique
+category String?
+uom String // unit of measure
+reorderPoint Int? // threshold for low stock
+createdAt DateTime @default(now())
+updatedAt DateTime @updatedAt
+stocks Stock[]
+}
+model Stock {
+id String @id @default(cuid())
+product Product @relation(fields: [productId], references: [id])
+productId String
+location Location @relation(fields: [locationId], references: [id])
+locationId String
+quantity Float @default(0)
+createdAt DateTime @default(now())
+updatedAt DateTime @updatedAt
+@@unique([productId, locationId])
+}
+model Receipt {
+id String @id @default(cuid())
+reference String @unique
+supplier String
+status DocumentStatus @default(DRAFT)
+items ReceiptItem[]
+createdBy User @relation(fields: [createdById], references: [id])
+createdById String
+createdAt DateTime @default(now())
+updatedAt DateTime @updatedAt
+}
+model ReceiptItem {
+id String @id @default(cuid())
+receipt Receipt @relation(fields: [receiptId], references: [id])
+receiptId String
+product Product @relation(fields: [productId], references: [id])
+productId String
+location Location @relation(fields: [locationId], references: [id])
+locationId String
+qty Float
+}
+model DeliveryOrder { /* similar to Receipt but decreases stock / }
+model Transfer { / internal transfer record / }
+model Adjustment { / stock adjustments */ }
+model StockLedger {
+id String @id @default(cuid())
+productId String
+product Product @relation(fields: [productId], references: [id])
+locationFrom String? // nullable for receipts
+locationTo String? // nullable for deliveries
+change Float
+reason String
+referenceId String? // id of document (receipt, delivery, transfer)
+createdById String
+createdAt DateTime @default(now())
+}
+DocumentStatus enum:
+DRAFT, WAITING, READY, DONE, CANCELED
+APIs — endpoints (representative, implement all with Zod validation):
+POST /api/auth/signup — body: { fullName, email, password } → create user, send welcome, return JWT
+POST /api/auth/login — { email, password } → returns { token, user }
+POST /api/auth/request-otp — { email } → create OTP (6-digit), store hashed, return success (in dev include OTP in logs)
+POST /api/auth/verify-otp — { email, otp } → reset password flow or login
+GET /api/dashboard/kpis?warehouseId=&category= — returns KPIs
+GET /api/products?search=&warehouseId=&category=&limit=&offset= — paginated
+POST /api/products — create product (validate SKU unique)
+PUT /api/products/:id — update product
+GET /api/products/:id/stocks — returns per-location stock
+POST /api/receipts — create receipt draft (validate items, product ids, location ids)
+PUT /api/receipts/:id/validate — validate receipt: atomically increment Stock rows, write StockLedger entries, set status to READY/DONE
+POST /api/deliveries — create delivery order
+PUT /api/deliveries/:id/validate — decreases stock, ledger entries
+POST /api/transfers — internal transfer (from location -> to location). Validate availability and atomically update stock rows.
+POST /api/adjustments — adjust stock based on physical counts
+GET /api/move-history?productId=&locationId=&limit=&offset= — returns ledger entries
+GET /api/warehouses — list warehouses
+POST /api/warehouses — create warehouse
+GET /api/users/me / PUT /api/users/me — profile endpoints
+Important API behavior
+All stock changes must be transactional (use DB transactions); e.g., validate receipt → create/update Stock rows and StockLedger entries in a single transaction.
+Concurrency: implement optimistic locking or SELECT FOR UPDATE when updating stock rows.
+Validation: Use Zod schemas on each endpoint; return HTTP 400 with field-level error details when validation fails.
+Error responses: { error: { code: 'BAD_INPUT'|'NOT_FOUND'|'CONFLICT'|'INTERNAL', message: string, details?: Record<string,string> } }
+Input sanitation: trim strings, normalize SKU uppercasing, disallow negative quantities unless allowed by adjustment endpoints.
+Frontend features (implement pages & components)
+Login / Signup / Forgot Password (OTP flow)
+Dashboard (KPIs + quick links)
+Product list + create/edit modal
+Product detail: per-location stock and ledger
+Receipts: create, add items with autocomplete SKU search, validate
+Delivery Orders: create, pick list UI, validate
+Transfers: create internal transfer; validate available stock then commit
+Adjustments: count-based adjustments UI (compare counts vs recorded)
+Move History (searchable by product/warehouse/date)
+Settings: warehouse + location CRUD
+Left Sidebar with Profile and logout
+Global layout component with macOS-like top header, subtle glass effect, and spacing
+Accessible keyboard navigation + focus states for components
+UX & Validation details
+All numeric inputs must allow only positive numbers (or negative for explicit adjustment reason fields), with step controls. Show inline errors on blur and prevent submit when invalid.
+For every document creation (receipt/delivery/transfer/adjustment) show a summary modal before final validation describing stock deltas and conflicts.
+Low stock alerts: show in dashboard and product list with --danger token when below reorderPoint.
+Smart filters: save last-used filters to localStorage and apply on revisit.
+Local dev & DB
+Provide docker-compose.yml that spins up postgres:15 and a pgadmin optionally.
+Prisma schema + migration + seed script that creates:
+2 warehouses (Main, Production)
+3 locations per warehouse
+10 sample products with SKUs and initial stock split across locations
+1 admin user (email: admin@local, password: Admin123!)
+Provide a script prisma/seed.ts that seeds sample receipts, delivery orders, transfers, and stock ledger entries.
+Testing
+Provide at least:
+Backend unit tests for stock transaction logic (receipt validation, delivery validation, transfer)
+Integration tests for endpoints (signup/login, create receipt + validate)
+Frontend component tests for product form validation.
+Code quality
+Use TypeScript strictly (no-implicit-any), JSDoc for public APIs, linting with ESLint + Prettier config.
+Clear folder structure: /apps/frontend, /apps/backend, /prisma, /docker-compose.yml, /README.md.
+Deliverables
+Working git repo scaffold
+README with commands:
+docker compose up -d
+pnpm install (or npm/yarn)
+pnpm --filter backend dev and pnpm --filter frontend dev (or equivalent)
+Prisma migrate & seed steps
+Example .env.example
+Postman collection or OpenAPI spec (minimal) for APIs.
+Annotated list of endpoints with sample request/response payloads (in backend README or OpenAPI).
+Accessibility notes and color token mapping.
+Extra constraints / non-functional
+All passwords must be hashed with bcrypt (salt >= 10).
+Do not store raw OTP values; store hashed OTP or ephemeral token; in dev allow OTP to be printed in server logs.
+All date-times in UTC ISO-8601.
+Use database transactions for all stock changes.
+Ensure unique constraints and DB-level protections (e.g., unique SKU, unique warehouse.code).
+Provide migration SQL generated by Prisma.
+Developer hints for the generator
+Use async/await and try/catch with structured error middleware on backend.
+Use Zod + express-zod-api style or manual Zod middlewares for input validation.
+Implement an atomic adjustStock helper used by receipts/deliveries/transfers/adjustments that:
+Validates product & location existence
+Locks stock rows (SELECT FOR UPDATE) or use Prisma transaction
+Updates/creates Stock rows
+Inserts StockLedger entries
+Commits transaction
+Provide clear comments in complex parts (transactions, concurrency handling).
+When generating code, include these example API payloads (exact JSON shapes):
+Create receipt (draft):
+POST /api/receipts
+{
+"reference": "RCPT-20251101-001",
+"supplier": "Steel Supplies Ltd",
+"items": [
+{ "productSku": "STEEL-001", "locationId": "loc_cuid_main_1", "qty": 50 }
+]
+}
+Validate receipt:
+PUT /api/receipts/:id/validate
+{ "validatedBy": "userId" }
+Delivery validation:
+PUT /api/deliveries/:id/validate
+{ "validatedBy": "userId", "shippingReference": "SHIP-123" }
+Transfer:
+POST /api/transfers
+{
+"fromLocationId": "loc_a",
+"toLocationId": "loc_b",
+"items": [ { "productSku": "FRAME-002", "qty": 10 } ],
+"createdBy": "userId"
+}
+Adjustment:
+POST /api/adjustments
+{
+"locationId": "loc_a",
+"items": [
+{ "productSku": "STEEL-001", "countedQty": 47, "reason": "damaged" }
+],
+"createdBy": "userId"
+}
+Example data models & example response for KPIs
+GET /api/dashboard/kpis?warehouseId=xxx
+Response:
+{
+"totalProductsInStock": 1345,
+"lowStockItems": 12,
+"outOfStockItems": 3,
+"pendingReceipts": 2,
+"pendingDeliveries": 4,
+"internalTransfersScheduled": 1
+}
+Generate the repository tree and all files. Prioritize correctness of transactional stock updates, input validation, and an aesthetic macOS-like UI with the color tokens above. Use the provided image /mnt/data/d05827e2-311f-4466-bea9-5bf23be2a623.png as the design reference for layout, arrangement, and spacing. Deliver working npm/pnpm scripts to run the project locally.
+use this for design layout " https://app.excalidraw.com/l/65VNwvy7c4X/3ENvQFu9o8R "
