@@ -31,19 +31,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (storedToken && storedUser) {
       setToken(storedToken);
       setUser(JSON.parse(storedUser));
-    } else {
-      // Auto-login with default user to bypass login page
-      const defaultUser: User = {
-        id: "admin",
-        email: "admin@warehouse.local",
-        fullName: "Admin User",
-        role: "ADMIN",
-      };
-      const defaultToken = "default-token";
-      setUser(defaultUser);
-      setToken(defaultToken);
-      localStorage.setItem("auth_token", defaultToken);
-      localStorage.setItem("auth_user", JSON.stringify(defaultUser));
     }
 
     setIsLoading(false);

@@ -16,8 +16,9 @@ import Transfers from "./pages/Transfers";
 import Adjustments from "./pages/Adjustments";
 import MoveHistory from "./pages/MoveHistory";
 import Settings from "./pages/Settings";
-import Login from "./pages/Login";
+import Auth from "./pages/Auth";
 import NotFound from "@/pages/not-found";
+import { generateToken } from "@/lib/auth";
 
 function AppContent() {
   const { user, isLoading } = useAuth();
@@ -38,7 +39,7 @@ function AppContent() {
   }
 
   if (!user) {
-    return <Login />;
+    return <Auth />;
   }
 
   return (
